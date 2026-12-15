@@ -1,0 +1,17 @@
+import express from "express"
+import { getInterview , startInterview , submitAnswer , getAllInterview} from "../controllers/interview.controllers.js"
+
+const interviewRouter = express.Router()
+
+interviewRouter.post("/start" , startInterview)
+
+interviewRouter.post("/answer" , submitAnswer)
+
+interviewRouter.get("/all" , getAllInterview)
+
+interviewRouter.get("/:id" , getInterview)
+
+
+
+
+export default interviewRouter

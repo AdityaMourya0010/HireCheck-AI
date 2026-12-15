@@ -1,0 +1,22 @@
+import interviewLLM from "../configs/interviewllm.js";
+import feedbackPrompt from "../prompts/feedbackPrompt.js";
+
+export const feedbackAgent = async(data) => {
+    try{
+        const prompt = feedbackPrompt(data)
+
+        const response = await interviewLLM.invoke(prompt)
+
+        const cleaned = response.content
+        .replace(/```json/g , "")
+        .replace(/```/g , "")
+        .trim();
+
+        return JSON.parse(cleaned)
+    } catch (error) {
+         console.log("Feedback Agent Parse Error");
+         console.log("Error details:", error.message);
+
+         throw new Error("Failed to generate Feedback.");
+    }
+} 
