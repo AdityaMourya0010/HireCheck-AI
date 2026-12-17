@@ -2,61 +2,57 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from "motion/react";
 import { FiChevronUp, FiChevronDown, FiYoutube, FiBookOpen } from 'react-icons/fi';
 
-const difficultyColor = {
-  Easy: "#10b981", // Emerald Green
-  Medium: "#f59e0b", // Amber/Orange
-  Hard: "#ef4444", // Red
+const difficultyStyle = {
+  Easy: { color: "#00D89E", badge: "bg-emerald-500/10 border-emerald-500/25 text-emerald-300" },
+  Medium: { color: "#F59E0B", badge: "bg-amber-500/10 border-amber-500/25 text-amber-300" },
+  Hard: { color: "#F43F5E", badge: "bg-rose-500/10 border-rose-500/25 text-rose-300" },
 };
 
 function ModuleCard({ mod, index }) {
   const [open, setOpen] = useState(false);
+  const diff = difficultyStyle[mod.difficulty] || {
+    color: "#22D3EE",
+    badge: "bg-blue-500/10 border-blue-500/25 text-cyan-300",
+  };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.06, duration: 0.35 }}
+      transition={{ delay: index * 0.05, duration: 0.35 }}
       whileHover={{ y: -2 }}
       onClick={() => setOpen(!open)}
-      className='relative overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 rounded-xl cursor-pointer select-none shadow-[0_4px_18px_rgba(0,0,0,0.2)] hover:border-white/20 transition-all mb-3'
+      className='relative overflow-hidden bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-xl cursor-pointer select-none shadow-[0_8px_24px_rgba(0,0,0,0.3)] hover:border-blue-500/35 transition-all'
     >
-      <div className='absolute inset-0 bg-gradient-to-br from-white/[0.07] via-transparent to-transparent pointer-events-none' />
-
-      {/* Header Section */}
       <div className='relative flex items-center gap-3 p-4'>
-        {/* Index Number Box */}
-        <div 
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold bg-white/5 border border-white/10 shrink-0"
-          style={{ color: difficultyColor[mod.difficulty] || "white" }}
+        <div
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-mono-code font-bold bg-blue-500/10 border border-blue-500/25 shrink-0"
+          style={{ color: diff.color }}
         >
           {index + 1}
         </div>
 
-        {/* Title & Duration */}
         <div className='flex-1 min-w-0'>
-          <p className='text-sm font-medium text-white truncate'>{mod.title}</p>
-          <div className='flex items-center gap-1.5 mt-0.5'>
-            <span className='text-xs text-white/45'>{mod.duration}</span>
+          <p className='text-sm font-semibold text-white truncate'>{mod.title}</p>
+          <div className='flex items-center gap-2 mt-0.5'>
+            <span className='text-xs text-zinc-400'>{mod.duration}</span>
           </div>
         </div>
 
-        {/* Difficulty & Chevron Icon */}
-        <div className='flex items-center gap-2'>
-          <span 
-            className="text-xs font-medium hidden sm:block" 
-            style={{ color: difficultyColor[mod.difficulty] || "white" }}
+        <div className='flex items-center gap-2.5'>
+          <span
+            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border hidden sm:inline-flex ${diff.badge}`}
           >
             {mod.difficulty}
           </span>
           {open ? (
-            <FiChevronUp size={14} className="text-white/30" />
+            <FiChevronUp size={15} className="text-zinc-400" />
           ) : (
-            <FiChevronDown size={14} className="text-white/30" />
+            <FiChevronDown size={15} className="text-zinc-400" />
           )}
         </div>
       </div>
 
-      {/* Dropdown Content */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -66,31 +62,31 @@ function ModuleCard({ mod, index }) {
             transition={{ duration: 0.22 }}
             className='overflow-hidden'
           >
-            <div className='relative px-4 pb-4 pt-0 border-t border-white/8'>
-              <p className='text-xs text-white/45 mt-3 mb-3 leading-relaxed'>
+            <div className='relative px-4 pb-4 pt-3 border-t border-white/[0.08]'>
+              <p className='text-xs text-zinc-300 mb-3.5 leading-relaxed'>
                 {mod.description}
               </p>
-              
+
               <div className='flex gap-2 flex-wrap'>
                 {mod.youtube && (
                   <a href={mod.youtube} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-                    <motion.button 
-                      whileHover={{ scale: 1.03 }} 
-                      whileTap={{ scale: 0.97 }} 
-                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-red-500/25 text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-colors"
+                    <motion.button
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.97 }}
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border border-rose-500/25 text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 transition-colors cursor-pointer"
                     >
-                      <FiYoutube size={12} /> Watch Tutorial
+                      <FiYoutube size={13} /> Watch Tutorial
                     </motion.button>
                   </a>
                 )}
                 {mod.article && (
                   <a href={mod.article} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-                    <motion.button 
-                      whileHover={{ scale: 1.03 }} 
-                      whileTap={{ scale: 0.97 }} 
-                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-white/10 text-white/45 bg-white/5 hover:bg-white/10 transition-colors"
+                    <motion.button
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.97 }}
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border border-blue-500/25 text-cyan-300 bg-blue-500/10 hover:bg-blue-500/20 transition-colors cursor-pointer"
                     >
-                      <FiBookOpen size={12} /> Read Article
+                      <FiBookOpen size={13} /> Read Article
                     </motion.button>
                   </a>
                 )}

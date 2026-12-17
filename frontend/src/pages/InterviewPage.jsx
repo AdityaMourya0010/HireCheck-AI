@@ -12,12 +12,10 @@ function InterviewPage({ user, setUser }) {
   useEffect(() => {
     const fetchInterview = async () => {
       try {
-        console.log("🔵 Fetching interview:", id);          // 👈 DEBUG
         const response = await axiosClient.get(`/api/interview/${id}`);
-        console.log("🟢 Data mila:", response.data);        // 👈 DEBUG
-        setInterview(response.data.interview);              // 👈 YE ZAROORI HAI
+        setInterview(response.data.interview);
       } catch (error) {
-        console.log("🔴 Error:", error);
+        console.log("Error:", error);
         alert("Interview not found");
         navigate("/dashboard");
       } finally {
@@ -30,8 +28,9 @@ function InterviewPage({ user, setUser }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#07000F] flex items-center justify-center">
-        <div className="w-12 h-12 rounded-full border-4 border-white/25 border-t-white animate-spin" />
+      <div className="min-h-screen bg-[#030305] bg-obsidian-grid flex flex-col items-center justify-center gap-3">
+        <div className="w-11 h-11 rounded-full border-2 border-white/10 border-t-cyan-400 animate-spin shadow-[0_0_24px_rgba(34,211,238,0.25)]" />
+        <p className="text-xs text-zinc-400 font-medium">Loading interview studio...</p>
       </div>
     );
   }

@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "motion/react";
 import { GiTwoCoins } from "react-icons/gi";
 import { FiCheck } from "react-icons/fi";
 
@@ -13,20 +14,26 @@ function PricingCard({
   onBuy,
 }) {
   return (
-    <div
-      className={`relative w-full max-w-[320px] rounded-2xl overflow-hidden border p-5 transition-all
-      ${
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={disabled ? {} : { y: -4 }}
+      transition={{ duration: 0.35 }}
+      className={`relative w-full max-w-[330px] rounded-2xl overflow-hidden backdrop-blur-xl p-6 transition-all ${
         popular
-          ? "border-violet-400/30 bg-[#000000]/90 backdrop-blur-2xl shadow-[0_8px_40px_rgba(124,58,237,0.2)]"
-          : "border-white/10 bg-[#000000]/90 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.25)]"
+          ? "bg-[#090B12]/90 border border-blue-500/45 shadow-[0_0_40px_rgba(59,130,246,0.22)]"
+          : "bg-[#0A0B0D]/80 border border-white/10 hover:border-blue-500/30 shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
       }`}
     >
-      {/* Glow effect background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none" />
+      {/* Specular & ambient glow overlay */}
+      <div className="absolute inset-0 bg-gradient-to-br from-white/[0.06] via-transparent to-transparent pointer-events-none" />
+      {popular && (
+        <div className="absolute -top-20 -right-20 w-44 h-44 rounded-full bg-blue-500/20 blur-3xl pointer-events-none" />
+      )}
 
       {/* Popular Badge */}
       {popular && (
-        <div className="absolute right-3 top-3 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-semibold text-white z-10">
+        <div className="absolute right-4 top-4 rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-[0_0_16px_rgba(59,130,246,0.45)] z-10">
           Popular
         </div>
       )}
@@ -34,26 +41,28 @@ function PricingCard({
       <h2 className="relative text-base font-bold text-white">{title}</h2>
 
       {/* Price Section */}
-      <div className="relative mt-2.5 flex items-end gap-1.5">
-        <span className="text-3xl font-extrabold text-white">{price}</span>
+      <div className="relative mt-3 flex items-baseline gap-1.5">
+        <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+          {price === "Free" ? price : `₹${price}`}
+        </span>
         {price !== "Free" && (
-          <span className="pb-1 text-xs text-white/40">INR</span>
+          <span className="text-xs font-medium text-zinc-400">INR</span>
         )}
       </div>
 
       {/* Coins Section */}
-      <div className="relative mt-3.5 flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/8 p-2.5">
-        <GiTwoCoins className="text-yellow-400" size={14} />
-        <span className="text-sm font-semibold text-white">
+      <div className="relative mt-4 flex items-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/25 px-3 py-2.5">
+        <GiTwoCoins className="text-amber-400 shrink-0" size={16} />
+        <span className="text-xs sm:text-sm font-semibold text-amber-200">
           {coins} Interview Coins
         </span>
       </div>
 
       {/* Features List */}
-      <div className="relative mt-3.5 space-y-1.5">
+      <div className="relative mt-5 space-y-2.5">
         {features.map((f, i) => (
-          <div key={i} className="flex items-center gap-2 text-xs text-white/60">
-            <FiCheck className="text-green-400 shrink-0" size={13} />
+          <div key={i} className="flex items-center gap-2.5 text-xs text-zinc-300">
+            <FiCheck className="text-[#00D89E] shrink-0" size={14} />
             <span>{f}</span>
           </div>
         ))}
@@ -63,18 +72,17 @@ function PricingCard({
       <button
         onClick={onBuy}
         disabled={disabled}
-        className={`relative mt-5 w-full rounded-lg py-2 text-sm font-semibold transition
-        ${
+        className={`relative mt-6 w-full rounded-xl py-2.5 text-xs sm:text-sm font-bold transition-all ${
           disabled
-            ? "cursor-not-allowed bg-gray-700 text-gray-400"
+            ? "cursor-not-allowed bg-white/[0.05] border border-white/10 text-zinc-500"
             : popular
-            ? "bg-violet-600 hover:bg-violet-700 text-white shadow-[0_4px_14px_rgba(124,58,237,0.35)]"
-            : "bg-white/8 border border-white/15 text-white hover:border-white/30 hover:bg-white/10"
+            ? "cursor-pointer bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 text-white shadow-[0_0_24px_rgba(59,130,246,0.4)] border border-blue-400/30"
+            : "cursor-pointer bg-white/[0.06] border border-white/15 text-white hover:border-blue-400/45 hover:bg-blue-500/10 hover:shadow-[0_0_20px_rgba(59,130,246,0.18)]"
         }`}
       >
         {button}
       </button>
-    </div>
+    </motion.div>
   );
 }
 

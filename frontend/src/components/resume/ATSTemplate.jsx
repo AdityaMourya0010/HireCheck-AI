@@ -47,10 +47,10 @@ function ATSTemplate({ data }) {
   };
 
   return (
-    <div className="box-border w-[210mm] min-h-[297mm] bg-white px-[18mm]">
+    <div className="box-border w-[210mm] min-h-[297mm] bg-white text-black px-[18mm] py-[14mm]">
       {/* Header */}
       <div className="mb-[10px] border-b-2 border-black pb-[10px] text-center">
-        <h2 className="m-0 mb-[7px] text-[28px] font-bold uppercase tracking-[0.08em]">
+        <h2 className="m-0 mb-[7px] text-[28px] font-bold uppercase tracking-[0.08em] text-black">
           {name || "YOUR NAME"}
         </h2>
 

@@ -4,34 +4,30 @@ import { motion } from "motion/react";
 function Statbox({ label, value, sub, subHighlight, index = 0 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: index * 0.08 }}
-      whileHover={{ y: -4 }}
-      className='relative overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 rounded-xl p-3 md:p-4 flex flex-col gap-1 shadow-[0_8px_32px_rgba(0,0,0,0.18)] hover:border-white/20 hover:shadow-[0_12px_40px_rgba(0,0,0,0.28)] transition-all'
+      whileHover={{ y: -3 }}
+      className='relative overflow-hidden bg-[#0A0B0D]/80 backdrop-blur-xl border border-white/10 rounded-2xl p-4 md:p-5 flex flex-col gap-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.4)] hover:border-blue-500/35 hover:shadow-[0_0_28px_rgba(59,130,246,0.16)] transition-all'
     >
-      {/* Background Gradient Effect */}
-      <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none' />
+      <div className='absolute inset-0 bg-gradient-to-br from-white/[0.05] via-transparent to-transparent pointer-events-none' />
 
-      {/* Label */}
-      <p className='relative text-white/40 text-[9px] md:text-[11px] font-medium uppercase tracking-wider'>
+      <p className='relative text-zinc-400 text-[10px] md:text-[11px] font-semibold uppercase tracking-wider'>
         {label}
       </p>
 
-      {/* Value */}
-      <p className='relative text-white text-lg md:text-xl font-bold tracking-tight'>
+      <p className='relative text-white text-xl md:text-2xl font-extrabold tracking-tight'>
         {value}
       </p>
 
-      {/* Subtext and Highlight */}
       {sub && (
-        <div className='relative flex items-center gap-1 mt-0.5 flex-wrap'>
+        <div className='relative flex items-center gap-1.5 mt-1 flex-wrap'>
           {subHighlight && (
-            <div className='text-[9px] font-semibold bg-white/10 text-white/70 px-1 py-0.5 rounded'>
+            <div className='text-[10px] font-semibold bg-blue-500/10 border border-blue-500/25 text-cyan-300 px-2 py-0.5 rounded-full'>
               {subHighlight}
             </div>
           )}
-          <span className='text-white/30 text-[9px] md:text-[11px]'>
+          <span className='text-zinc-500 text-[10px] md:text-[11px]'>
             {sub}
           </span>
         </div>

@@ -1,23 +1,82 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 @import "tailwindcss";
-*{
+
+@layer base {
+  html {
     scroll-behavior: smooth;
+    color-scheme: dark;
+    background-color: #030305;
+  }
+
+  body {
+    background-color: #030305;
+    color: #f4f4f5;
+    font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(59, 130, 246, 0.35);
+    color: #ffffff;
+  }
 }
 
-body{
-    background-color: #fbfafc;
-    color: white;
-    font-family: 'Inter' -apple-system, BlinkMacSystemFont , 'Segoe UI' , sans-serif;
+/* Custom Obsidian Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-::-webkit-scrollbar{
-    width: 6px;
+::-webkit-scrollbar-track {
+  background-color: #030305;
 }
 
-::-webkit-scrollbar-track{
-    background-color: #0a0010;
+::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
 }
 
-::-webkit-scrollbar-thumb{
-    background-color: #ccc;
-    border-radius: 3px;
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(59, 130, 246, 0.55);
+}
+
+/* Fine Grid & Dot Surface Textures */
+.bg-obsidian-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.bg-obsidian-dots {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Glass Surfaces with Layered Depth */
+.glass-surface {
+  background: rgba(9, 11, 18, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+.glass-surface-featured {
+  background: rgba(9, 11, 18, 0.86);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(34, 211, 238, 0.14),
+    0 0 36px rgba(59, 130, 246, 0.16),
+    0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }

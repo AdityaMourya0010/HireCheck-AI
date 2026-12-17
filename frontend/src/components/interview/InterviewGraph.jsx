@@ -1,80 +1,86 @@
 import React from 'react';
 import { motion } from "motion/react";
-import { 
-  Radar, RadarChart, PolarGrid, 
-  PolarAngleAxis, ResponsiveContainer, Tooltip 
+import {
+  Radar,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  ResponsiveContainer,
+  Tooltip
 } from 'recharts';
 
-// Custom Tooltip jo chart par hover karne par dikhta hai
 function CustomTooltip({ active, payload }) {
   if (active && payload?.length) {
     return (
-      <div className='bg-[#0A0A0A]/95 backdrop-blur-xl border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-white shadow-2xl'>
-        <p className='text-white/40 mb-0.5'>{payload[0]?.payload?.skill}</p>
-        <p className='font-bold text-white'>{payload[0]?.value}%</p>
+      <div className='bg-[#070910]/95 backdrop-blur-xl border border-blue-500/30 rounded-xl px-3 py-2 text-xs text-white shadow-[0_8px_24px_rgba(0,0,0,0.6)]'>
+        <p className='text-zinc-400 text-[10px] mb-0.5'>{payload[0]?.payload?.skill}</p>
+        <p className='font-bold text-cyan-300'>{payload[0]?.value}%</p>
       </div>
     );
   }
   return null;
 }
 
-// Ek single Radar Chart ka Card
-function RadarCard({ title, data, color, index }) {
+function RadarCard({ title, badge, data, color, index }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, delay: 0.2 + index * 0.1 }}
-      whileHover={{ y: -4 }}
-      className='relative overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 rounded-xl p-3 md:p-4 flex flex-col shadow-[0_8px_32px_rgba(0,0,0,0.18)] hover:border-white/20 hover:shadow-[0_12px_40px_rgba(0,0,0,0.28)] transition-all'
+      transition={{ duration: 0.45, delay: 0.15 + index * 0.1 }}
+      whileHover={{ y: -3 }}
+      className='relative overflow-hidden bg-[#0A0B0D]/80 backdrop-blur-xl border border-white/10 rounded-2xl p-4 md:p-5 flex flex-col shadow-[0_16px_40px_rgba(0,0,0,0.45)] hover:border-blue-500/35 hover:shadow-[0_0_32px_rgba(59,130,246,0.15)] transition-all'
     >
-      {/* Background Gradient Effect */}
-      <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none' />
-      
+      <div className='absolute inset-0 bg-gradient-to-br from-white/[0.04] via-transparent to-transparent pointer-events-none' />
+
+      <div className='relative flex items-center justify-between mb-2'>
+        <p className='text-white font-semibold text-xs sm:text-sm'>
+          {title}
+        </p>
+        <span className='rounded-full border border-blue-500/25 bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-mono-code text-cyan-300'>
+          {badge}
+        </span>
+      </div>
+
       <div className='relative'>
-        <ResponsiveContainer width="100%" height={180}>
+        <ResponsiveContainer width="100%" height={205}>
           <RadarChart data={data} cx="50%" cy="50%" outerRadius="68%">
             <PolarGrid stroke="rgba(255,255,255,0.08)" gridType="circle" />
-            <PolarAngleAxis 
-              dataKey="skill" 
-              tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 9, fontWeight: 500 }} 
+            <PolarAngleAxis
+              dataKey="skill"
+              tick={{ fill: "rgba(203,213,225,0.65)", fontSize: 10, fontWeight: 500 }}
             />
             <Radar
               name={title}
               dataKey="score"
               stroke={color}
               fill={color}
-              fillOpacity={0.15}
+              fillOpacity={0.22}
               strokeWidth={2}
-              dot={{ r: 2.5, fill: color, strokeWidth: 0 }}
+              dot={{ r: 3, fill: color, strokeWidth: 0 }}
             />
             <Tooltip content={<CustomTooltip />} />
           </RadarChart>
         </ResponsiveContainer>
-        
-        {/* Title below chart */}
-        <p className='text-white font-semibold text-xs text-center mt-2'>
-          {title}
-        </p>
       </div>
     </motion.div>
   );
 }
 
-// Main Component jo dono charts ko grid mein render karta hai
 function InterviewGraph({ technicalData, hrData, technicalCount, hrCount }) {
   return (
-    <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4'>
-      <RadarCard 
+    <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+      <RadarCard
         title={`Technical Interviews (${technicalCount})`}
+        badge="Technical"
         data={technicalData}
-        color="rgba(255,255,255,0.85)"
+        color="#22D3EE"
         index={0}
       />
-      <RadarCard 
+      <RadarCard
         title={`HR Interviews (${hrCount})`}
+        badge="Behavioral"
         data={hrData}
-        color="rgba(180,180,180,0.85)"
+        color="#6366F1"
         index={1}
       />
     </div>
