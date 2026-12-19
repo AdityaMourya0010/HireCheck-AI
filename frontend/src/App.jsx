@@ -16,6 +16,7 @@ import InterviewPage from './pages/InterviewPage'
 import InterviewReport from './pages/InterviewReport'
 import Roadmap from './pages/Roadmap'
 import Billing from './pages/Billing'
+import PeerInterview from './pages/PeerInterview'
 
 const App = () => {
 
@@ -90,6 +91,10 @@ const App = () => {
       <Route path='/pricing' element={
         user ? <Billing user={user} setUser={setUser}/> 
         : <Navigate to="/" replace/> 
+      } />
+
+      <Route path='/peer-interview' element={
+        <PeerInterview user={user} setUser={setUser} />
       } />
 
     </Routes>

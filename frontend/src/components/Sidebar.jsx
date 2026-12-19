@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from "motion/react";
 import { FaHandPointUp } from 'react-icons/fa';
-import { FiSidebar, FiFileText, FiStar, FiMap, FiLogOut, FiGrid, FiPlus } from 'react-icons/fi';
+import { FiSidebar, FiFileText, FiStar, FiMap, FiLogOut, FiGrid, FiPlus, FiUsers } from 'react-icons/fi';
 import { FaCirclePlus } from "react-icons/fa6";
 import { useNavigate, useLocation } from 'react-router-dom';
 import { GiTwoCoins } from "react-icons/gi";
@@ -26,6 +26,11 @@ const NAV_ITEMS = [
     icon: <FiMap size={15} />,
     label: "Roadmap Builder",
     path: "/roadmap",
+  },
+  {
+    icon: <FiUsers size={15} />,
+    label: "Peer Interview",
+    path: "/peer-interview",
   },
 ];
 
