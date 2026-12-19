@@ -29,6 +29,7 @@
     "pdf-parse": "^2.4.5",
     "pdf-parser": "^1.0.5",
     "razorpay": "^2.9.8",
-    "redis": "^6.2.1"
+    "redis": "^6.2.1",
+    "socket.io": "^4.8.4"
   }
 }
