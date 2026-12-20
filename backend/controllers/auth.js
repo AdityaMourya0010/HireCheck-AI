@@ -26,10 +26,12 @@ export const GoogleAuth = async(req,res) => {
 
         const customToken = user.getJWT();
 
+        const isProd = process.env.NODE_ENV === "production"
+
         res.cookie('token', customToken, {
             httpOnly: true,
-            secure: false,
-            sameSite: 'lax',
+            secure: isProd,                 
+            sameSite: isProd ? 'none' : 'lax',
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
@@ -49,11 +51,17 @@ export const GoogleAuth = async(req,res) => {
             if (!token) throw new Error("No token found");
 
             const payload = jwt.decode(token);
+            const isProd = process.env.NODE_ENV === "production";
 
             await redisClient.set(`token:${token}`, 'Blocked');
             await redisClient.expireAt(`token:${token}`, payload.exp);
 
-            res.cookie("token", null, { expires: new Date(Date.now()) });
+            res.cookie("token", null, {
+            httpOnly: true,
+            secure: isProd,
+            sameSite: isProd ? 'none' : 'lax',
+            expires: new Date(Date.now())
+        });
             res.status(200).json({ success: true, message: "Logged Out Successfully" });
 
         } catch (err) {
