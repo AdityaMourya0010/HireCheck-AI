@@ -57,7 +57,6 @@ function Scorer({ user, setUser }) {
         }));
       } catch (error) {
         setLoading(false);
-        alert("Failed to use coins");
         return;
       }
       const formData = new FormData();

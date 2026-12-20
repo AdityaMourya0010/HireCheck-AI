@@ -47,13 +47,9 @@ function DownloadBtn({ docRef, user, setUser }) {
       handlePdf();
     } catch (error) {
       if (error.response?.status === 403) {
-        return alert("Not enough Interview Coins.");
+        return;
       }
-
-      alert(
-        error.response?.data?.message ||
-        "Something went wrong"
-      );
+      console.log(error.response?.data?.message || "Something went wrong");
     }
   };
 

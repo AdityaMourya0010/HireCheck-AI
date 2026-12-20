@@ -58,19 +58,38 @@ function Billing({ user, setUser }) {
 
         handler: async function (response) {
           try {
-            const verifyRes = await api.post("/api/billing/verify", response);
+            const verifyRes = await api.post("/api/billing/verify", response, {
+              skipCoinToast: true,
+            });
 
             setUser((prev) => ({
               ...prev,
               interviewCoin: verifyRes.data.interviewCoin,
             }));
 
-            alert("Payment Successful 🎉");
+            window.dispatchEvent(
+              new CustomEvent("coin-toast", {
+                detail: {
+                  type: "add",
+                  amount: Number(selectedPlan.coins) || undefined,
+                  label: "Payment Successful",
+                  balance: verifyRes.data.interviewCoin,
+                },
+              })
+            );
             navigate("/dashboard");
           } catch (error) {
             console.log(error);
-            alert(
-              error?.response?.data?.message || "Payment verification failed"
+            window.dispatchEvent(
+              new CustomEvent("coin-toast", {
+                detail: {
+                  type: "error",
+                  label: "Payment verification failed",
+                  message:
+                    error?.response?.data?.message ||
+                    "Please contact support if coins were not added.",
+                },
+              })
             );
           }
         },

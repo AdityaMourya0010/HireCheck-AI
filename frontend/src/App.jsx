@@ -16,6 +16,7 @@ import InterviewPage from './pages/InterviewPage'
 import InterviewReport from './pages/InterviewReport'
 import Roadmap from './pages/Roadmap'
 import Billing from './pages/Billing'
+import CoinToast from './components/CoinToast'
 
 const App = () => {
 
@@ -93,6 +94,7 @@ const App = () => {
       } />
 
     </Routes>
+    <CoinToast />
     </>
   )
 }

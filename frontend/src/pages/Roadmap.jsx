@@ -66,7 +66,6 @@ function Roadmap({ user, setUser }) {
       } catch (error) {
         setLoading(false);
         console.error(" Coins API Error:", error);
-        alert("Failed to use coins: " + error.message);
         return;
       }
 

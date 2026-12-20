@@ -41,80 +41,259 @@ function Step2interview({ interviewData, user }) {
   const userVideoRef = useRef(null);
   const recognitionRef = useRef(null);
   const streamRef = useRef(null);
+  const isMountedRef = useRef(true);
+  const micOnRef = useRef(false);
+  const speechSessionRef = useRef(0);
+  const speakTimeoutRef = useRef(null);
+  const resolveSpeechRef = useRef(null);
+  const delayTimersRef = useRef(new Set());
+  const spokenQuestionRef = useRef(null);
+  const isSubmittingRef = useRef(false);
 
   const videoSource = voiceGender === "female" ? femaleVideo : maleVideo;
   const progress = ((currentIndex + 1) / (interviewData?.totalQuestions || 1)) * 100;
 
   useEffect(() => {
+    micOnRef.current = micOn;
+  }, [micOn]);
+
+  const waitMs = (ms, sessionId) =>
+    new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        delayTimersRef.current.delete(timer);
+        resolve(
+          isMountedRef.current &&
+            (sessionId === undefined || sessionId === speechSessionRef.current)
+        );
+      }, ms);
+      delayTimersRef.current.add(timer);
+    });
+
+  const clearPendingDelays = () => {
+    delayTimersRef.current.forEach((timer) => clearTimeout(timer));
+    delayTimersRef.current.clear();
+  };
+
+  const startAiVideo = () => {
+    const video = aiVideoRef.current;
+    if (!video) return;
+    video.loop = true;
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
+  };
+
+  const stopAiVideo = (reset = true) => {
+    const video = aiVideoRef.current;
+    if (video) {
+      video.pause();
+      if (reset) {
+        try {
+          video.currentTime = 0;
+        } catch {
+          // Ignore seek errors before video metadata is loaded
+        }
+      }
+    }
+    if (isMountedRef.current) {
+      setIsAIPlaying(false);
+    }
+  };
+
+  const cancelSpeech = () => {
+    speechSessionRef.current += 1;
+
+    if (speakTimeoutRef.current) {
+      clearTimeout(speakTimeoutRef.current);
+      speakTimeoutRef.current = null;
+    }
+
+    clearPendingDelays();
+
+    if (window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore speechSynthesis cancel errors
+      }
+    }
+
+    stopAiVideo(true);
+
+    if (isMountedRef.current) {
+      setSubtitle("");
+    }
+
+    if (resolveSpeechRef.current) {
+      const resolvePending = resolveSpeechRef.current;
+      resolveSpeechRef.current = null;
+      resolvePending();
+    }
+  };
+
+  useEffect(() => {
     const loadVoices = () => {
+      if (!window.speechSynthesis) return;
       const voices = window.speechSynthesis.getVoices();
       if (!voices.length) return;
 
-      const female = voices.find(v => /zira|samantha|female/i.test(v.name));
-      const male = voices.find(v => /david|mark|male/i.test(v.name));
+      const female = voices.find((v) => /zira|samantha|female/i.test(v.name));
+      const male = voices.find((v) => /david|mark|male/i.test(v.name));
 
-      if (female) { setSelectedVoice(female); setVoiceGender("female"); }
-      else if (male) { setSelectedVoice(male); setVoiceGender("male"); }
-      else { setSelectedVoice(voices[0]); setVoiceGender("female"); }
+      if (female) {
+        setSelectedVoice(female);
+        setVoiceGender("female");
+      } else if (male) {
+        setSelectedVoice(male);
+        setVoiceGender("male");
+      } else {
+        setSelectedVoice(voices[0]);
+        setVoiceGender("female");
+      }
     };
 
     loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
+    if (window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    return () => {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      cancelSpeech();
+      stopMic();
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    };
   }, []);
 
   const speakText = (text) => {
+    cancelSpeech();
+
+    const trimmed = text?.trim();
+    if (!window.speechSynthesis || !trimmed) {
+      return Promise.resolve();
+    }
+
+    const sessionId = speechSessionRef.current;
+
     return new Promise((resolve) => {
-      if (!window.speechSynthesis || !selectedVoice || !text?.trim()) {
-        resolve();
-        return;
-      }
+      let settled = false;
 
-      window.speechSynthesis.cancel();
+      const cancelFinish = () => finish(true);
 
-      setTimeout(() => {
-        const cleanText = text.replace(/,/g, " , ... ").replace(/\./g, " . ... ");
-        const utter = new SpeechSynthesisUtterance(cleanText);
+      const finish = (resetSubtitle = true) => {
+        if (settled) return;
+        settled = true;
 
-        utter.voice = selectedVoice;
-        utter.rate = 0.92;
-        utter.pitch = 1.05;
-        utter.volume = 1;
+        if (resolveSpeechRef.current === cancelFinish) {
+          resolveSpeechRef.current = null;
+        }
 
-        utter.onstart = () => {
-          setIsAIPlaying(true);
-          stopMic();
-          aiVideoRef.current?.play();
-        };
-
-        utter.onend = () => {
-          aiVideoRef.current?.pause();
-          setIsAIPlaying(false);
-          if (micOn) startMic();
-
-          setTimeout(() => {
+        if (sessionId === speechSessionRef.current) {
+          stopAiVideo(true);
+          if (micOnRef.current) startMic();
+          if (resetSubtitle && isMountedRef.current) {
             setSubtitle("");
-            resolve();
-          }, 300);
-        };
+          }
+        }
 
-        setSubtitle(text);
-        window.speechSynthesis.speak(utter);
-      }, 150);
+        resolve();
+      };
+
+      resolveSpeechRef.current = cancelFinish;
+
+      speakTimeoutRef.current = setTimeout(() => {
+        speakTimeoutRef.current = null;
+
+        if (!isMountedRef.current || sessionId !== speechSessionRef.current) {
+          finish(false);
+          return;
+        }
+
+        try {
+          const utter = new SpeechSynthesisUtterance(trimmed);
+
+          if (selectedVoice) {
+            utter.voice = selectedVoice;
+          }
+          utter.rate = 0.92;
+          utter.pitch = 1.05;
+          utter.volume = 1;
+
+          utter.onstart = () => {
+            if (!isMountedRef.current || sessionId !== speechSessionRef.current) return;
+            stopMic();
+            setIsAIPlaying(true);
+            startAiVideo();
+          };
+
+          utter.onend = () => {
+            if (sessionId !== speechSessionRef.current) {
+              finish(false);
+              return;
+            }
+            stopAiVideo(true);
+            if (micOnRef.current) startMic();
+
+            const clearTimer = setTimeout(() => {
+              delayTimersRef.current.delete(clearTimer);
+              finish(true);
+            }, 250);
+            delayTimersRef.current.add(clearTimer);
+          };
+
+          utter.onerror = () => {
+            finish(sessionId === speechSessionRef.current);
+          };
+
+          setSubtitle(trimmed);
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          window.speechSynthesis.speak(utter);
+        } catch {
+          finish(true);
+        }
+      }, 100);
     });
   };
 
   useEffect(() => {
     if (!selectedVoice || introSpoken) return;
 
+    let active = true;
+    setIntroSpoken(true);
+    spokenQuestionRef.current = question?.question || null;
+
     const runIntro = async () => {
-      setIntroSpoken(true);
-      await new Promise((r) => setTimeout(r, 1200));
-      await speakText(`Welcome ${user?.name?.split(" ")[0]}! Let's begin your interview.`);
-      await new Promise((r) => setTimeout(r, 900));
+      const ok1 = await waitMs(800);
+      if (!active || !isMountedRef.current || !ok1) return;
+
+      const firstName = user?.name?.split(" ")[0] || "Candidate";
+      await speakText(`Welcome ${firstName}! Let's begin your interview.`);
+
+      if (!active || !isMountedRef.current) return;
+      const ok2 = await waitMs(500, speechSessionRef.current);
+      if (!active || !isMountedRef.current || !ok2) return;
+
       await speakText(question?.question);
     };
 
     runIntro();
+
+    return () => {
+      active = false;
+    };
   }, [selectedVoice]);
 
   useEffect(() => {
@@ -124,15 +303,26 @@ function Step2interview({ interviewData, user }) {
   }, [interviewData]);
 
   useEffect(() => {
-    if (!selectedVoice || !introSpoken) return;
+    if (!selectedVoice || !introSpoken || !question?.question) return;
+    if (spokenQuestionRef.current === question.question) return;
+
+    let active = true;
+    spokenQuestionRef.current = question.question;
+    cancelSpeech();
 
     const speakQuestion = async () => {
-      await new Promise((r) => setTimeout(r, 900));
-      await speakText(question?.question);
+      const ok = await waitMs(400, speechSessionRef.current);
+      if (!active || !isMountedRef.current || !ok) return;
+      await speakText(question.question);
     };
 
     speakQuestion();
-  }, [question]);
+
+    return () => {
+      active = false;
+      cancelSpeech();
+    };
+  }, [question, selectedVoice, introSpoken]);
 
   useEffect(() => {
     setTimeLeft(question.timer || 60);
@@ -158,8 +348,20 @@ function Step2interview({ interviewData, user }) {
     recognitionRef.current = rec;
   }, []);
 
-  const startMic = () => recognitionRef.current?.start();
-  const stopMic = () => recognitionRef.current?.stop();
+  const startMic = () => {
+    try {
+      recognitionRef.current?.start();
+    } catch {
+      // Ignore InvalidStateError if recognition is already active
+    }
+  };
+  const stopMic = () => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // Ignore errors if recognition is not running
+    }
+  };
   const toggleMic = () => {
     if (micOn) stopMic();
     else startMic();
@@ -189,11 +391,16 @@ function Step2interview({ interviewData, user }) {
   }, [cameraOn]);
 
   useEffect(() => {
-    if (timeLeft !== 0) return;
-    const autoSubmit = async () => {
-      await speakText("Time is up. Submitting your answer now.");
-      const finalAnswer = answer.trim() || "No answer provided . Time over.";
+    if (timeLeft !== 0 || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
 
+    const autoSubmit = async () => {
+      setTimerActive(false);
+      cancelSpeech();
+      await speakText("Time is up. Submitting your answer now.");
+      if (!isMountedRef.current) return;
+
+      const finalAnswer = answer.trim() || "No answer provided . Time over.";
       setLoading(true);
 
       try {
@@ -202,38 +409,52 @@ function Step2interview({ interviewData, user }) {
           answer: finalAnswer
         });
 
+        if (!isMountedRef.current) return;
+
         if (!res) {
           alert("Backend server is down or an error occurred. Please check the console.");
           setLoading(false);
           setTimerActive(true);
+          isSubmittingRef.current = false;
           return;
         }
 
         if (res.completed) {
           setFeedback(res.feedback);
-          await new Promise((r) => setTimeout(r, 700));
+          await waitMs(400);
+          if (!isMountedRef.current) return;
           await speakText(
             res.feedback?.feedback || "Great job! Your interview is complete. Preparing your report now."
           );
+          if (!isMountedRef.current) return;
+          cancelSpeech();
           setLoading(false);
+          isSubmittingRef.current = false;
           navigate(`/interview/${interviewData.interviewId}/report`);
           return;
         }
 
         setFeedback(res.feedback);
-        await new Promise((r) => setTimeout(r, 700));
+        await waitMs(400);
+        if (!isMountedRef.current) return;
         await speakText(
           res.feedback?.feedback || "Noted your answer. Let's move to the next question."
         );
 
+        if (!isMountedRef.current) return;
+        cancelSpeech();
         setLoading(false);
         setQuestion(res.question);
         setCurrentIndex(res.currentQuestion);
         setAnswer("");
         setFeedback(null);
+        isSubmittingRef.current = false;
       } catch (error) {
         console.log(error);
-        setLoading(false);
+        if (isMountedRef.current) {
+          setLoading(false);
+        }
+        isSubmittingRef.current = false;
       }
     };
 
@@ -241,8 +462,10 @@ function Step2interview({ interviewData, user }) {
   }, [timeLeft]);
 
   const submit = async () => {
-    if (!answer.trim()) return;
+    if (!answer.trim() || loading || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     setTimerActive(false);
+    cancelSpeech();
     setLoading(true);
 
     try {
@@ -251,38 +474,52 @@ function Step2interview({ interviewData, user }) {
         answer
       });
 
+      if (!isMountedRef.current) return;
+
       if (!res) {
         alert("Backend server is down or an error occurred. Please check the console.");
         setLoading(false);
         setTimerActive(true);
+        isSubmittingRef.current = false;
         return;
       }
 
       if (res.completed) {
         setFeedback(res.feedback);
-        await new Promise((r) => setTimeout(r, 700));
+        await waitMs(400);
+        if (!isMountedRef.current) return;
         await speakText(
           res.feedback?.feedback || "Great job! Your interview is complete. Preparing your report now."
         );
+        if (!isMountedRef.current) return;
+        cancelSpeech();
         setLoading(false);
+        isSubmittingRef.current = false;
         navigate(`/interview/${interviewData.interviewId}/report`);
         return;
       }
 
       setFeedback(res.feedback);
-      await new Promise((r) => setTimeout(r, 700));
+      await waitMs(400);
+      if (!isMountedRef.current) return;
       await speakText(
         res.feedback?.feedback || "Noted your answer. Let's move to the next question."
       );
 
+      if (!isMountedRef.current) return;
+      cancelSpeech();
       setLoading(false);
       setQuestion(res.question);
       setCurrentIndex(res.currentQuestion);
       setAnswer("");
       setFeedback(null);
+      isSubmittingRef.current = false;
     } catch (error) {
       console.log(error);
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
+      isSubmittingRef.current = false;
     }
   };
 
@@ -309,7 +546,7 @@ function Step2interview({ interviewData, user }) {
           {/* LEFT SIDE (Video & Controls) */}
           <div className='flex flex-col border-b lg:border-b-0 lg:border-r border-white/[0.08] p-4 sm:p-5 gap-3.5 bg-gradient-to-b from-blue-950/15 to-transparent'>
             <div className='relative rounded-xl overflow-hidden bg-black border border-white/10 aspect-video'>
-              <video ref={aiVideoRef} src={videoSource} playsInline muted className="w-full h-full object-cover" />
+              <video ref={aiVideoRef} src={videoSource} loop playsInline muted preload="auto" className="w-full h-full object-cover" />
               {isAIPlaying && (
                 <div className='absolute bottom-2.5 left-2.5 flex items-center gap-2 bg-[#06080F]/85 backdrop-blur-md border border-blue-500/30 rounded-full px-3 py-1'>
                   <div className='flex gap-0.5 items-end h-3'>

@@ -46,7 +46,6 @@ function Step1setup({ user, setUser }) {
         }));
       } catch (error) {
         setUploading(false);
-        alert("Failed to use coins.");
         return;
       }
       const formData = new FormData();
@@ -80,7 +79,6 @@ function Step1setup({ user, setUser }) {
         }));
       } catch (error) {
         setStarting(false);
-        alert("Failed to use coins.");
         return;
       }
     }
