@@ -1,113 +1,62 @@
 import axios from "axios";
 
 const axiosClient = axios.create({
-  baseURL: "http://localhost:8000",
-  withCredentials: true, // ✅ Ye hona chahiye
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000",
+  withCredentials: true,
 });
 
-const ACTION_LABELS = {
-  "resume-scorer": "Resume Scorer",
-  "resume-builder": "Resume Builder",
-  "roadmap-builder": "Roadmap Generator",
-  "start-interview": "AI Interview",
-};
-
-const parseRequestData = (data) => {
-  if (!data) return {};
-  if (typeof data === "object") return data;
-  try {
-    return JSON.parse(data);
-  } catch {
-    return {};
-  }
-};
-
-const formatActionLabel = (action) => {
-  if (!action) return "Interview Coins Used";
-  if (ACTION_LABELS[action]) return ACTION_LABELS[action];
-  return String(action)
-    .replace(/[-_]+/g, " ")
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
-};
-
-const emitCoinToast = (detail) => {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent("coin-toast", { detail }));
-};
+// Chhota helper: toast event bhejne ke liye
+function showToast(type, amount, label, balance) {
+  window.dispatchEvent(
+    new CustomEvent("coin-toast", {
+      detail: { type, amount, label, balance },
+    })
+  );
+}
 
 axiosClient.interceptors.response.use(
   (response) => {
-    try {
-      if (!response.config?.skipCoinToast) {
-        const url = response.config?.url || "";
-        const resData = response.data;
-        const hasBalance =
-          resData &&
-          typeof resData === "object" &&
-          resData.interviewCoin !== undefined &&
-          resData.interviewCoin !== null;
+    if (response.config?.skipCoinToast) return response;
 
-        if (hasBalance) {
-          const reqBody = parseRequestData(response.config?.data);
+    const url = response.config.url || "";
+    const data = response.data || {};
 
-          if (/\/useCoins\b/i.test(url)) {
-            emitCoinToast({
-              type: "deduct",
-              amount: Number(reqBody.coins ?? resData.coins ?? resData.deducted) || undefined,
-              label: formatActionLabel(reqBody.action),
-              balance: resData.interviewCoin,
-            });
-          } else if (/\/addCoins\b/i.test(url) || /\/billing\/verify\b/i.test(url)) {
-            const isBilling = /\/billing\/verify\b/i.test(url);
-            emitCoinToast({
-              type: "add",
-              amount:
-                Number(resData.addedCoins ?? resData.coins ?? resData.amount ?? reqBody.coins ?? reqBody.amount) ||
-                undefined,
-              label: isBilling ? "Payment Successful" : "Coins Added",
-              balance: resData.interviewCoin,
-            });
-          }
-        }
+    // Jab bhi backend se updated interviewCoin balance aaye
+    if (data.interviewCoin !== undefined) {
+      // 1. Resume Scorer
+      if (url.includes("/resume/upload")) {
+        showToast("deduct", 10, "Resume Scorer", data.interviewCoin);
       }
-    } catch {
-      // Never break API responses due to toast notification errors
+      // 2. Roadmap Generator
+      else if (url.includes("/roadmap/generate")) {
+        showToast("deduct", 20, "Roadmap Generator", data.interviewCoin);
+      }
+      // 3. Interview Start (interviewId aata hai sirf start me)
+      else if (url.includes("/interview") && data.interviewId) {
+        showToast("deduct", 50, "AI Interview", data.interviewCoin);
+      }
+      // 4. Payment verify / coins add
+      else if (url.includes("/billing/verify") || url.includes("/addCoins")) {
+        showToast("add", data.addedCoins || 500, "Coins Added", data.interviewCoin);
+      }
+      // 5. Purana useCoins (agar Resume Builder me abhi bhi use ho raha ho)
+      else if (url.includes("/useCoins")) {
+        showToast("deduct", 10, "Coins Used", data.interviewCoin);
+      }
     }
 
     return response;
   },
   (error) => {
-    try {
-      if (!error.config?.skipCoinToast) {
-        const url = error.config?.url || "";
-        const status = error.response?.status;
-        const serverMessage =
-          error.response?.data?.message || error.response?.data?.error || "";
-        const isInsufficient =
-          status === 403 &&
-          (/not enough|insufficient|coin/i.test(serverMessage) || /\/useCoins\b/i.test(url));
-        const isUseCoinsError = /\/useCoins\b/i.test(url);
-
-        if (isInsufficient) {
-          emitCoinToast({
-            type: "error",
-            label: "Not enough Interview Coins",
-            message: serverMessage || "Top up your coins to continue.",
-          });
-        } else if (isUseCoinsError) {
-          emitCoinToast({
-            type: "error",
-            label: /not enough|insufficient/i.test(serverMessage)
-              ? "Not enough Interview Coins"
-              : "Could not use coins",
-            message: serverMessage || error.message || "Please try again.",
-          });
-        }
-      }
-    } catch {
-      // Never swallow or alter axios errors
+    // Coins kam hone par (403 error)
+    if (error.response?.status === 403) {
+      showToast(
+        "error",
+        0,
+        "Not Enough Coins",
+        error.response?.data?.interviewCoin || 0
+      );
     }
-
     return Promise.reject(error);
   }
 );

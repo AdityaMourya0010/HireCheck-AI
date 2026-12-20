@@ -1,8 +1,9 @@
 import Billing from "../models/billing.model.js";
 import Razorpay from "razorpay";
-import crypto from "crypto"; // 👈 Signature verify karne ke liye
-import User from "../models/user.js"; // 👈 Coins add karne ke liye (optional, agar yahin add karne ho)
+import crypto from "crypto";
+import User from "../models/user.js";
 
+// Plans ka price aur coins
 const PLANS = {
     starter: { amount: 0, coins: 0 },
     pro: { amount: 199, coins: 500 },
@@ -31,7 +32,6 @@ export const createOrder = async (req, res) => {
             amount = selected.amount;
             interviewCoins = selected.coins;
         } else {
-            // fallback agar koi seedha amount bheje
             amount = bodyAmount;
             interviewCoins = bodyCoins;
         }
@@ -61,7 +61,6 @@ export const createOrder = async (req, res) => {
             status: "created",
         });
 
-        // Frontend `result.data.order.id/amount/currency` expect kar raha hai
         return res.status(201).json({
             success: true,
             order: {
@@ -76,18 +75,19 @@ export const createOrder = async (req, res) => {
         return res.status(500).json({ success: false, message: error.message });
     }
 };
+
 // ==========================================
-// 2. Verify Payment (Tutorial Wala Code)
+// 2. Verify Payment
 // ==========================================
 export const verifyPayment = async (req, res) => {
     try {
         const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-        const userId = req.user._id; // 👈 JWT se aayi ID (Session nahi chahiye)
+        const userId = req.user._id;
 
-        // 1. Billing record dhundo (Security: Ensure ye payment isi user ka hai)
-        const payment = await Billing.findOne({ 
+        // 1. Billing record dhundo
+        const payment = await Billing.findOne({
             razorpayOrderId: razorpay_order_id,
-            userId: userId 
+            userId: userId,
         });
 
         if (!payment) {
@@ -97,15 +97,13 @@ export const verifyPayment = async (req, res) => {
             });
         }
 
-        // 2. Signature Generate karo (Tutorial wala tarika)
+        // 2. Signature verify karo
         const genSign = crypto
             .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
             .update(`${razorpay_order_id}|${razorpay_payment_id}`)
             .digest("hex");
 
-        // 3. Signature match karo
         if (genSign !== razorpay_signature) {
-            // Agar match nahi hua, toh failed mark karo
             payment.status = "failed";
             await payment.save();
             return res.status(400).json({
@@ -114,22 +112,24 @@ export const verifyPayment = async (req, res) => {
             });
         }
 
-        // 4. Agar payment pehle se paid hai
+        // 3. Agar payment pehle se paid hai (double click / refresh case)
         if (payment.status === "paid") {
+            const existingUser = await User.findById(userId);
             return res.status(200).json({
                 success: true,
                 message: "Payment already verified",
+                interviewCoin: existingUser?.interviewCoin || 0,
+                addedCoins: 0,
             });
         }
 
-        // 5. Status update karo
+        // 4. Status update karo
         payment.status = "paid";
         payment.razorpayPaymentId = razorpay_payment_id;
         payment.razorpaySignature = razorpay_signature;
         await payment.save();
 
-        // 6. 👈 YAHAN COINS ADD KARO (Best Practice)
-        // Jab payment verify ho jaye, toh turant user ko coins de do.
+        // 5. User ko coins add karo
         const user = await User.findById(userId);
         if (user) {
             user.interviewCoin += payment.interviewCoins;
@@ -139,12 +139,12 @@ export const verifyPayment = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Payment successful",
-            interviewCoin: user?.interviewCoin // Frontend ko naya balance bhej do
+            interviewCoin: user?.interviewCoin || 0,
+            addedCoins: payment.interviewCoins, // 👈 Popup me exact coins dikhane ke liye
         });
 
     } catch (error) {
-        console.log(error);
-        // Catch block me agar error aaye toh billing status failed kar do
+        console.log("VerifyPayment Error:", error);
         if (req.body?.razorpay_order_id) {
             await Billing.findOneAndUpdate(
                 { razorpayOrderId: req.body.razorpay_order_id },

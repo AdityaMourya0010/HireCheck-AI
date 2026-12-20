@@ -2,129 +2,141 @@
 // ---> save mongodb ---> result ---> resume data 
 
 import { resumeAgent } from "../agents/resume.agent.js";
-import extractText from "../configs/pdf.js"
-import Resume from "../models/resume.js"
+import extractText from "../configs/pdf.js";
+import Resume from "../models/resume.js";
+import User from "../models/user.js"; // 👈 Coins ke liye add kiya
 import redisClient from "../configs/redis.js";
-import fs from "fs"
+import fs from "fs";
 
-
-
-export const uploadResume = async (req,res) => {
-    let file
-    try{
+export const uploadResume = async (req, res) => {
+    let file;
+    try {
         file = req.file;
-        if(!file){
+        if (!file) {
             return res.status(400).json({
-                success : false,
-                message : "Resume PDF is required"
-            })
+                success: false,
+                message: "Resume PDF is required"
+            });
         }
 
         const userId = req.user._id;
 
-        if(!userId){
+        if (!userId) {
             return res.status(400).json({
-                success : false,
-                message : "UserId is required"
-            })
+                success: false,
+                message: "UserId is required"
+            });
         }
 
-        const resumeText = await extractText(file.path)
+        // 1. Pehle check karo coins hain ya nahi (deduct abhi nahi hoga)
+        const user = await User.findById(userId);
+        if (!user || user.interviewCoin < 10) {
+            if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+            return res.status(403).json({
+                success: false,
+                message: "Not enough interview coins",
+                interviewCoin: user?.interviewCoin || 0
+            });
+        }
 
-        const aiResponse = await resumeAgent(resumeText)
+        const resumeText = await extractText(file.path);
+
+        const aiResponse = await resumeAgent(resumeText);
 
         // Parse karo
         const rawData = JSON.parse(aiResponse);
-        
-        // Sanitize karo — schema ke hisaab se shape do
-        const resumeData = sanitizeResumeData(rawData); 
 
-        let resume = await Resume.findOne({userId})
+        // Sanitize karo — schema ke hisaab se shape do (TERA ORIGINAL LOGIC)
+        const resumeData = sanitizeResumeData(rawData);
 
-        if(resume){
-            Object.assign(resume , {
+        let resume = await Resume.findOne({ userId });
+
+        if (resume) {
+            Object.assign(resume, {
                 ...resumeData,
-                extractedText:resumeText
-            })
-
-            await resume.save()
-        } else{
+                extractedText: resumeText
+            });
+            await resume.save();
+        } else {
             resume = await Resume.create({
                 userId,
-                extractedText:resumeText,
+                extractedText: resumeText,
                 ...resumeData
-            })
+            });
         }
 
-        await redisClient.set(`resume:${userId}` , JSON.stringify(resume));
+        // 2. AI + DB save success ho gaya -> Ab 10 coins deduct karo
+        user.interviewCoin -= 10;
+        await user.save();
 
-        await fs.unlinkSync(file.path);
+        await redisClient.set(`resume:${userId}`, JSON.stringify(resume));
+
+        if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
 
         return res.status(200).json({
             success: true,
             message: "Resume processed successfully",
-            data: resume
-        })
+            data: resume,
+            interviewCoin: user.interviewCoin // Frontend ko naya balance bhej diya
+        });
 
     } catch (error) {
-
         console.log(error);
 
-        if(file){
-            await fs.unlinkSync(file.path)
+        if (file && fs.existsSync(file.path)) {
+            try { fs.unlinkSync(file.path); } catch (e) {}
         }
         return res.status(500).json({
             success: false,
             message: error.message,
-        })
+        });
     }
-}
+};
 
-export const getResume = async(req,res) => {
-    try{
+export const getResume = async (req, res) => {
+    try {
         const userId = req.user._id;
 
-        const cache = await redisClient.get(`resume:${userId}`)
+        const cache = await redisClient.get(`resume:${userId}`);
 
-        if(cache){
+        if (cache) {
             return res.status(200).json({
-                success:true,
-                source:"redis",
-                data:JSON.parse(cache)
-            })
+                success: true,
+                source: "redis",
+                data: JSON.parse(cache)
+            });
         }
 
-        const resume = await Resume.findOne({userId})
+        const resume = await Resume.findOne({ userId });
 
-        if(!resume){
+        if (!resume) {
             return res.status(404).json({
-                success:false,
-                message:"resume not found"
-            })
+                success: false,
+                message: "resume not found"
+            });
         }
 
-        await redisClient.set(`resume:${userId}` , JSON.stringify(resume));
+        await redisClient.set(`resume:${userId}`, JSON.stringify(resume));
 
         return res.status(200).json({
-            success:true,
-            source:"mongodb",
-            data:resume
-        })
+            success: true,
+            source: "mongodb",
+            data: resume
+        });
 
     } catch (error) {
-        console.log(error)
+        console.log(error);
         return res.status(500).json({
-            success:false,
-            message:error.message,
-        })
+            success: false,
+            message: error.message,
+        });
     }
-}
+};
 
-// AI response ko schema ke hisaab se shape deta hai
+// AI response ko schema ke hisaab se shape deta hai (BILKUL SAME)
 const sanitizeResumeData = (data) => {
     const toArray = (val) => Array.isArray(val) ? val : (val ? [val] : []);
 
-    // Education: string ho toh object me convert
     let education = [];
     if (Array.isArray(data.education)) {
         education = data.education.map(item => {
@@ -142,7 +154,6 @@ const sanitizeResumeData = (data) => {
         education = [{ degree: data.education, institution: '', year: '', cgpa: '' }];
     }
 
-    // Projects: string ho toh object me convert
     let projects = [];
     if (Array.isArray(data.projects)) {
         projects = data.projects.map(item => {
@@ -160,7 +171,6 @@ const sanitizeResumeData = (data) => {
         projects = [{ title: data.projects, technologies: [], description: '', link: '' }];
     }
 
-    // Experience: string ho toh object me convert
     let experience = [];
     if (Array.isArray(data.experience)) {
         experience = data.experience.map(item => {
@@ -178,7 +188,6 @@ const sanitizeResumeData = (data) => {
         experience = [{ company: data.experience, role: '', duration: '', description: '' }];
     }
 
-    // SuggestedRole: string ho toh array me daal
     let suggestedRole = [];
     if (Array.isArray(data.suggestedRole)) {
         suggestedRole = data.suggestedRole;
@@ -196,7 +205,7 @@ const sanitizeResumeData = (data) => {
         projects,
         experience,
         skills: toArray(data.skills),
-        strengths: toArray(data.strengths), 
+        strengths: toArray(data.strengths),
         weaknesses: toArray(data.weaknesses),
         missingSkills: toArray(data.missingSkills),
         suggestedRole,

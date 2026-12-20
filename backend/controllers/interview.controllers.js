@@ -2,79 +2,89 @@
 import Interview from '../models/interview.models.js';
 import graph from '../graph/graph.js'
 import redis from '../configs/redis.js'
+import User from '../models/user.js';
 
 
-export const startInterview = async (req , res) => {
-    try{
+export const startInterview = async (req, res) => {
+    try {
         const userId = req.user._id;
         const {
             type,
             role,
             useResume = false,
-            resume ={} ,
+            resume = {},
         } = req.body;
 
-        if(!type && !role) {
+        // Dono me se koi ek missing ho toh error (|| safer than &&)
+        if (!type || !role) {
             return res.status(400).json({
-                success:false,
-                message : "Interview type and role are required"
+                success: false,
+                message: "Interview type and role are required"
             });
         }
 
+        // 1. AI se pehle check karo coins hain ya nahi (50 coins)
+        const user = await User.findById(userId);
+        if (!user || user.interviewCoin < 50) {
+            return res.status(403).json({
+                success: false,
+                message: "Not enough interview coins",
+                interviewCoin: user?.interviewCoin || 0
+            });
+        }
+
+        // 2. AI questions generate karo
         const result = await graph.invoke({
-            action : "start",
+            action: "start",
             role,
             type,
             useResume,
             resume
-        })
+        });
 
         const questions = result.questions;
 
-        if(!questions || questions.length === 0) {
+        if (!questions || questions.length === 0) {
             return res.status(500).json({
-                success:false,
-                message:"Failed to generate interview question"
+                success: false,
+                message: "Failed to generate interview question"
             });
         }
 
         const interview = await Interview.create({
             userId,
-
             type,
-
             role,
-
             useResume,
-
             questions,
             currentQuestion: 0,
+            status: "in-progress"
+        });
 
-            status : "in-progress"
-        })
+        // 3. Interview successfully ban gaya -> Ab 50 coins deduct karo
+        user.interviewCoin -= 50;
+        await user.save();
 
-        await redis.del(`interviews:${userId}`)
+        await redis.del(`interviews:${userId}`);
 
         return res.status(200).json({
-            success : true,
-            interviewId : interview._id,
+            success: true,
+            interviewId: interview._id,
             currentQuestion: 0,
-            totalQuestion : interview.questions.length,
-            question : interview.questions[0]
-        })
+            totalQuestion: interview.questions.length,
+            question: interview.questions[0],
+            interviewCoin: user.interviewCoin // Frontend ko naya balance bhej diya
+        });
+
     } catch (error) {
-
-        console.log(error)
-
+        console.log(error);
         return res.status(500).json({
-
-            success : false,
-
-            message : error.message,
-        })
-
+            success: false,
+            message: error.message,
+        });
     }
-}
+};
+
 
 export const submitAnswer = async (req , res) => {
 

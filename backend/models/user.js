@@ -19,7 +19,7 @@ const userSchema = new mongoose.Schema({
     },
     interviewCoin:{
         type:Number,
-        default:150
+        default:100
     }
 },{timestamps:true})
 

@@ -1,6 +1,7 @@
 import Roadmap from "../models/roadmap.model.js";
 import redis from "../configs/redis.js"; // Apna redis path check kar lena
 import graph from "../graph/roadmap.graph.js"; // Apna LangGraph path check kar lena
+import User from "../models/user.js";
 
 // ==========================================
 // 1. Generate Roadmap
@@ -8,11 +9,19 @@ import graph from "../graph/roadmap.graph.js"; // Apna LangGraph path check kar 
 export const generateRoadmap = async (req, res) => {
     try {
         const { role, targetPackage, useResume, resume } = req.body;
-        
-        // 👇 Monolith me userId JWT middleware (isAuth) se milti hai
-        const userId = req.user._id; 
+        const userId = req.user._id;
 
-        // LangGraph invoke karke data generate karo
+        // 1. Simple check
+        const user = await User.findById(userId);
+        if (!user || user.interviewCoin < 20) {
+            return res.status(403).json({
+                success: false,
+                message: "Not enough interview coins",
+                interviewCoin: user?.interviewCoin || 0
+            });
+        }
+
+        // 2. AI call
         const result = await graph.invoke({
             role,
             targetPackage,
@@ -20,28 +29,27 @@ export const generateRoadmap = async (req, res) => {
             resume,
         });
 
-        // MongoDB mein save karo
         const roadmap = await Roadmap.create({
             userId,
             ...result.roadmap
         });
 
-        console.log(roadmap);
+        // 3. AI success -> 20 coins kaato
+        user.interviewCoin -= 20;
+        await user.save();
 
-        // Naye single roadmap ko Redis me cache karo (1 ghante ke liye)
         await redis.set(`roadmap:${roadmap._id}`, JSON.stringify(roadmap), "EX", 60 * 60);
-
-        // User ki saari roadmaps wali list ko cache se delete karo (taaki next time fresh aaye)
         await redis.del(`userRoadmaps:${userId}`);
 
         return res.status(201).json({
             success: true,
             message: "Roadmap generated successfully.",
             data: roadmap,
+            interviewCoin: user.interviewCoin
         });
 
     } catch (error) {
-        console.log(error);
+        console.log("[Roadmap Error]", error.message);
         return res.status(500).json({
             success: false,
             message: error.message,

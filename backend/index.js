@@ -11,6 +11,7 @@ import isAuth from "./middleware/usermiddleware.js";
 import interviewRouter from "./routes/interview.route.js";
 import roadmapRouter from "./routes/roadmap.route.js";
 import billingRouter from "./routes/billing.route.js";
+import aiRateLimit from "./middleware/aiRateLimit.js";
 
 const app = express()
 
@@ -32,12 +33,9 @@ app.get("/" , (req,res) => {
 app.use("/api/auth", authRouter);
 app.get("/api/auth/me" , isAuth , getCurrentUser)
 
-app.use('/api/resume', isAuth , resumeRouter);
-
-
-app.use("/api/interview" , isAuth , interviewRouter);
-
-app.use("/api/roadmap", isAuth ,  roadmapRouter); 
+app.use("/api/resume", isAuth, aiRateLimit, resumeRouter);
+app.use("/api/interview", isAuth, aiRateLimit, interviewRouter);
+app.use("/api/roadmap", isAuth, aiRateLimit, roadmapRouter);
 
 app.use("/api/billing", isAuth , billingRouter);
 

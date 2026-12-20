@@ -42,36 +42,31 @@ function Scorer({ user, setUser }) {
 
   const uploadResume = async () => {
     if (!file) {
-      alert("Please select a PDF");
-      return;
+        alert("Please select a PDF");
+        return;
     }
     try {
-      setLoading(true);
+        setLoading(true);
+        const formData = new FormData();
+        formData.append("resume", file);
 
-      try {
-        const coinResponse = await use_Coins({ coins: 10, action: "resume-scorer" });
+        const response = await axiosClient.post("/api/resume/upload", formData);
 
-        setUser((prev) => ({
-          ...prev,
-          interviewCoin: coinResponse?.interviewCoin,
-        }));
-      } catch (error) {
+        if (response?.data?.interviewCoin !== undefined) {
+            setUser((prev) => ({
+                ...prev,
+                interviewCoin: response.data.interviewCoin,
+            }));
+        }
+
+        dispatch(setResume(response?.data?.data));
         setLoading(false);
-        return;
-      }
-      const formData = new FormData();
-      formData.append("resume", file);
-
-      const response = await axiosClient.post("/api/resume/upload", formData);
-
-      dispatch(setResume(response?.data?.data));
-      setLoading(false);
     } catch (error) {
-      console.log(error);
-      alert("Upload failed");
-      setLoading(false);
+        console.log(error);
+        alert(error?.response?.data?.message || "Upload failed");
+        setLoading(false);
     }
-  };
+};
 
   if (resume) {
     return (

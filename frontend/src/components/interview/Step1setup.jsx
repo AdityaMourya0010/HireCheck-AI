@@ -64,28 +64,25 @@ function Step1setup({ user, setUser }) {
 
   const start = async () => {
     setStarting(true);
-    const response = await startInterview({ role, type, useResume, resume });
+    try {
+        const response = await startInterview({ role, type, useResume, resume });
 
-    if (response && response.interviewId) {
-      try {
-        const coinResponse = await use_Coins({
-          coins: 50,
-          action: "start-interview"
-        });
-
-        setUser((prev) => ({
-          ...prev,
-          interviewCoin: coinResponse?.interviewCoin,
-        }));
-      } catch (error) {
+        if (response?.interviewId) {
+            if (response?.interviewCoin !== undefined) {
+                setUser((prev) => ({
+                    ...prev,
+                    interviewCoin: response.interviewCoin,
+                }));
+            }
+            navigate(`/interview/${response.interviewId}`);
+        }
         setStarting(false);
-        return;
-      }
+    } catch (error) {
+        console.log(error);
+        alert(error?.response?.data?.message || "Failed to start interview");
+        setStarting(false);
     }
-
-    setStarting(false);
-    navigate(`/interview/${response.interviewId}`);
-  };
+};
 
   return (
     <div className='relative min-h-screen bg-[#030305] text-white flex items-center justify-center p-4 sm:p-6 font-sans overflow-x-hidden'>

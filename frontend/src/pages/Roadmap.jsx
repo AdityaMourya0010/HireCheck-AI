@@ -57,33 +57,28 @@ function Roadmap({ user, setUser }) {
     setError("");
 
     try {
-      try {
-        const coinResponse = await use_Coins({ coins: 20, action: "roadmap-builder" });
-        setUser((prev) => ({
-          ...prev,
-          interviewCoin: coinResponse?.interviewCoin,
-        }));
-      } catch (error) {
+        const response = await axiosClient.post("/api/roadmap/generate", {
+            role: role.trim(),
+            targetPackage,
+            useResume,
+            resume,
+        });
+
+        if (response?.data?.interviewCoin !== undefined) {
+            setUser((prev) => ({
+                ...prev,
+                interviewCoin: response.data.interviewCoin,
+            }));
+        }
+
+        setRoadmap(response.data.data);
         setLoading(false);
-        console.error(" Coins API Error:", error);
-        return;
-      }
-
-      const response = await axiosClient.post("/api/roadmap/generate", {
-        role: role.trim(),
-        targetPackage,
-        useResume,
-        resume,
-      });
-
-      setRoadmap(response.data.data);
-      setLoading(false);
     } catch (error) {
-      console.error("Failed:", error);
-      setError("Something went wrong. Please try again.");
-      setLoading(false);
+        console.error("Failed:", error);
+        setError(error?.response?.data?.message || "Something went wrong. Please try again.");
+        setLoading(false);
     }
-  };
+};
 
   return (
     <div className="relative min-h-screen bg-[#030305] text-white flex flex-col font-sans overflow-x-hidden">
