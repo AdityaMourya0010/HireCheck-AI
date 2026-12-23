@@ -3,11 +3,12 @@
 // Multiple instances ho toh Redis-based limiter use karna.
 
 const WINDOW_MS = 60 * 1000; // 1 minute
-const MAX_REQUESTS = 5;     // per user per minute
+const MAX_REQUESTS = 30;    // per user per minute
 
 const userHits = new Map();  // userId -> [timestamps]
 
 const aiRateLimit = (req, res, next) => {
+    if (req.method === "GET") return next();
     try {
         const key = req.user?._id?.toString() || req.ip || "anonymous";
         const now = Date.now();

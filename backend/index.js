@@ -15,6 +15,12 @@ import aiRateLimit from "./middleware/aiRateLimit.js";
 
 const app = express()
 
+app.set("trust proxy", 1);
+
+app.get("/api/health", (req, res) => {
+    res.status(200).send("OK");
+});
+
 app.use(express.json())
 app.use(cookieParser())
 
